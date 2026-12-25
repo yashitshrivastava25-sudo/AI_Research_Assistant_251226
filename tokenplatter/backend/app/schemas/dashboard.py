@@ -5,6 +5,7 @@ class HealthResponse(BaseModel):
     status: str
     app: str
     database: str
+    dev_auth_bypass: bool = False
 
 
 class DashboardCounts(BaseModel):

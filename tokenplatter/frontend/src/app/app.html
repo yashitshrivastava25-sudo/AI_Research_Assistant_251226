@@ -122,6 +122,11 @@
           <lucide-icon [img]="LogOutIcon" class="h-4 w-4" />
           <span>Sign out</span>
         </button>
+      } @else if (auth.devBypassEnabled()) {
+        <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
+          <p class="font-semibold text-amber-300">DEV AUTH BYPASS</p>
+          <p class="truncate text-[var(--tp-text-muted)]">dev&#64;localhost</p>
+        </div>
       } @else {
         <button
           type="button"

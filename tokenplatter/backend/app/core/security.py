@@ -51,6 +51,13 @@ async def get_current_user(
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedUser:
     """FastAPI dependency that verifies Firebase ID token and enforces allowlist."""
+    if settings.dev_auth_bypass:
+        return AuthenticatedUser(
+            uid=settings.dev_user_id,
+            email=settings.dev_user_email.lower(),
+            name=settings.dev_user_name,
+        )
+
     if creds is None or not creds.credentials:
         raise AppError(
             code="UNAUTHORIZED",

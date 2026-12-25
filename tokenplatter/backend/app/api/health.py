@@ -25,4 +25,5 @@ def health_check(
         status="ok" if db_status == "ok" else "degraded",
         app=settings.app_name,
         database=db_status,
+        dev_auth_bypass=settings.dev_auth_bypass,
     )

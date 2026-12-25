@@ -70,7 +70,7 @@ async def plan_research(
     settings: Settings = Depends(get_settings),
     llm: LLMProvider = Depends(get_llm_provider),
 ) -> ResearchTaskResponse:
-    if body is not None:
+    if body is not None and body.plan is not None:
         return research_service.update_research_plan(db, current_user.uid, task_id, body.plan)
     return await research_service.plan_research_task(db, llm, settings, current_user.uid, task_id)
 

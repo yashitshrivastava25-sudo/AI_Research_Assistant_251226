@@ -18,17 +18,21 @@ export class AuthService {
   private readonly currentUser = signal<User | null>(null);
   private readonly tokenSignal = signal<string | null>(null);
   private readonly errorSignal = signal<string | null>(null);
+  private readonly devBypassSignal = signal<boolean>(false);
 
   readonly user = this.currentUser.asReadonly();
   readonly idToken = this.tokenSignal.asReadonly();
   readonly authError = this.errorSignal.asReadonly();
+  readonly devBypassEnabled = this.devBypassSignal.asReadonly();
   readonly isConfigured = computed(
     () =>
       Boolean(environment.firebase.apiKey) &&
       Boolean(environment.firebase.authDomain) &&
       Boolean(environment.firebase.projectId),
   );
-  readonly isAuthenticated = computed(() => Boolean(this.currentUser()));
+  readonly isAuthenticated = computed(
+    () => Boolean(this.currentUser()) || this.devBypassSignal(),
+  );
 
   constructor() {
     if (this.isConfigured()) {
@@ -44,6 +48,13 @@ export class AuthService {
           this.tokenSignal.set(null);
         }
       });
+    }
+  }
+
+  setDevBypass(enabled: boolean): void {
+    this.devBypassSignal.set(enabled);
+    if (enabled) {
+      this.errorSignal.set(null);
     }
   }
 

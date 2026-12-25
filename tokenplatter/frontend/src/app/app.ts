@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   BookOpen,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 
+import { ApiService } from './core/api/api.service';
 import { AuthService } from './core/auth/auth.service';
 import { ThemeService } from './core/theme/theme.service';
 
@@ -27,9 +28,19 @@ import { ThemeService } from './core/theme/theme.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
 })
-export class App {
+export class App implements OnInit {
+  private readonly api = inject(ApiService);
   protected readonly themeService = inject(ThemeService);
   protected readonly auth = inject(AuthService);
+
+  ngOnInit(): void {
+    this.api.getHealth().subscribe({
+      next: (h) => this.auth.setDevBypass(Boolean(h.dev_auth_bypass)),
+      error: () => {
+        // Ignore if backend is offline.
+      },
+    });
+  }
 
   protected readonly sidebarOpen = signal(false);
 

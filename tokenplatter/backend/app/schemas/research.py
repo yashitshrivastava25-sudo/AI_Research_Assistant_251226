@@ -29,7 +29,7 @@ class ResearchCreateRequest(BaseModel):
 
 
 class ResearchPlanUpdateRequest(BaseModel):
-    plan: ResearchPlan
+    plan: ResearchPlan | None = None
 
 
 class ResearchApproveRequest(BaseModel):

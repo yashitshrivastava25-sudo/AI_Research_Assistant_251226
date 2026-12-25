@@ -107,7 +107,7 @@ class GroqProvider:
             "stream": stream,
         }
         if request.reasoning_effort is not None:
-            kwargs["reasoning_effort"] = request.reasoning_effort
+            kwargs["extra_body"] = {"reasoning_effort": request.reasoning_effort}
         if response_format is not None:
             kwargs["response_format"] = response_format
         return kwargs

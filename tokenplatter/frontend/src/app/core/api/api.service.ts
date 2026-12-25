@@ -138,7 +138,7 @@ export class ApiService {
   }
 
   generateResearchPlan(id: string): Observable<ResearchTaskResponse> {
-    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/plan`, {});
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/plan`, null);
   }
 
   updateResearchPlan(id: string, plan: ResearchPlan): Observable<ResearchTaskResponse> {

@@ -4,6 +4,7 @@ export interface HealthResponse {
   status: string;
   app: string;
   database: string;
+  dev_auth_bypass?: boolean;
 }
 
 export interface DashboardCounts {

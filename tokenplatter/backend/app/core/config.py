@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     # App
     app_name: str = "TokenPlatter.ai"
     debug: bool = False
-    cors_origins: str = "http://localhost:4200"
+    cors_origins: str = "http://localhost:4200,http://127.0.0.1:4200"
 
     # Groq
     groq_api_key: str = ""
@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     allowed_emails: str = ""
     max_upload_mb: int = 10
     upload_dir: str = "uploads"
+    dev_auth_bypass: bool = False
+    dev_user_id: str = "dev-local-user"
+    dev_user_email: str = "dev@localhost"
+    dev_user_name: str = "Local Dev User"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -93,3 +93,24 @@ def test_dashboard_returns_real_empty_counts(
         "conversations": 0,
     }
     assert data["tokens_today"] == []
+
+
+def test_dev_auth_bypass_allows_local_access(db_session: Session) -> None:
+    app = create_app()
+
+    def _override_db() -> Generator[Session, None, None]:
+        yield db_session
+
+    def _override_settings() -> Settings:
+        return Settings(dev_auth_bypass=True)
+
+    app.dependency_overrides[get_db] = _override_db
+    app.dependency_overrides[get_settings] = _override_settings
+    with TestClient(app) as dev_client:
+        health = dev_client.get("/api/health")
+        assert health.status_code == 200
+        assert health.json()["dev_auth_bypass"] is True
+
+        dash = dev_client.get("/api/dashboard")
+        assert dash.status_code == 200
+        assert dash.json()["user_email"] == "dev@localhost"

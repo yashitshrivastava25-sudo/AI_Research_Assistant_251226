@@ -53,10 +53,12 @@ class ChromaVectorStore:
     def _get_collection(self) -> Any:
         if self._collection is None:
             import chromadb
+            from chromadb.config import Settings as ChromaSettings
 
             client = chromadb.HttpClient(
                 host=self._settings.chroma_host,
                 port=self._settings.chroma_port,
+                settings=ChromaSettings(anonymized_telemetry=False),
             )
             self._collection = client.get_or_create_collection(
                 name=self.COLLECTION_NAME,
