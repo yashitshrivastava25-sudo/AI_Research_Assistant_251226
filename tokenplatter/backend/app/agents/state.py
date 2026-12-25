@@ -29,6 +29,8 @@ class ResearchState(TypedDict, total=False):
     document_evidence: Annotated[list[EvidenceNote], operator.add]
     web_evidence: Annotated[list[EvidenceNote], operator.add]
     findings: dict[str, Any]
+    verification: dict[str, Any]
+    report_id: str | None
     errors: Annotated[list[str], operator.add]
     budget: ResearchBudget
     status: str

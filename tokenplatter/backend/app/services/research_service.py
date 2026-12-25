@@ -382,6 +382,8 @@ def get_agent_activity(db: Session, settings: Settings, user_id: str) -> AgentAc
         ("knowledge", "Knowledge Base Agent", None),
         ("research", "Web Research Agent", settings.groq_fast_model),
         ("analysis", "Analysis Agent", settings.groq_model),
+        ("verification", "Verification Agent", settings.groq_model),
+        ("report", "Report Writer Agent", settings.groq_model),
     ]
 
     agents: list[AgentActivityItem] = []
@@ -445,5 +447,7 @@ def get_agent_activity(db: Session, settings: Settings, user_id: str) -> AgentAc
             ("orchestrator", "research"),
             ("knowledge", "analysis"),
             ("research", "analysis"),
+            ("analysis", "verification"),
+            ("verification", "report"),
         ],
     )

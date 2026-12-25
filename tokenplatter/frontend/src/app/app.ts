@@ -4,12 +4,14 @@ import {
   BookOpen,
   Bot,
   Compass,
+  FileBarChart2,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
   MessageSquare,
   Moon,
+  Settings,
   Sparkles,
   Sun,
   X,
@@ -36,7 +38,9 @@ export class App {
   protected readonly CompassIcon = Compass;
   protected readonly BookOpenIcon = BookOpen;
   protected readonly BotIcon = Bot;
+  protected readonly FileBarChart2Icon = FileBarChart2;
   protected readonly MessageSquareIcon = MessageSquare;
+  protected readonly SettingsIcon = Settings;
   protected readonly SunIcon = Sun;
   protected readonly MoonIcon = Moon;
   protected readonly LogInIcon = LogIn;

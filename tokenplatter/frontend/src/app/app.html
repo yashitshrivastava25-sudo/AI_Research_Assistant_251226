@@ -71,6 +71,15 @@
         <span>Agent Workspace</span>
       </a>
       <a
+        routerLink="/reports"
+        routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
+        (click)="closeSidebar()"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        <lucide-icon [img]="FileBarChart2Icon" class="h-4 w-4" />
+        <span>Reports</span>
+      </a>
+      <a
         routerLink="/chat"
         routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
         (click)="closeSidebar()"
@@ -78,6 +87,24 @@
       >
         <lucide-icon [img]="MessageSquareIcon" class="h-4 w-4" />
         <span>Chat History</span>
+      </a>
+      <a
+        routerLink="/demo"
+        routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
+        (click)="closeSidebar()"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        <lucide-icon [img]="SparklesIcon" class="h-4 w-4" />
+        <span>Demo Mode</span>
+      </a>
+      <a
+        routerLink="/settings"
+        routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
+        (click)="closeSidebar()"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        <lucide-icon [img]="SettingsIcon" class="h-4 w-4" />
+        <span>Settings</span>
       </a>
     </nav>
 

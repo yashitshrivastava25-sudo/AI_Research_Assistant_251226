@@ -29,9 +29,24 @@ export const routes: Routes = [
       import('./features/agents/agents.component').then((m) => m.AgentsComponent),
   },
   {
+    path: 'reports',
+    loadComponent: () =>
+      import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+  },
+  {
     path: 'chat',
     loadComponent: () =>
       import('./features/chat/chat.component').then((m) => m.ChatComponent),
+  },
+  {
+    path: 'demo',
+    loadComponent: () =>
+      import('./features/demo/demo.component').then((m) => m.DemoComponent),
+  },
+  {
+    path: 'settings',
+    loadComponent: () =>
+      import('./features/settings/settings.component').then((m) => m.SettingsComponent),
   },
   {
     path: '**',

@@ -121,6 +121,20 @@ class FakeResearchLLM:
             return schema_model.model_validate(analysis_payload), LLMResponse(
                 "{}", request.model, 60, 40, 20, "stop"
             )
+        if schema_name == "research_verification":
+            ver_payload: dict[str, Any] = {
+                "results": [
+                    {
+                        "claim": "RAG reduces hallucinations.",
+                        "status": "supported",
+                        "reason": "Grounded in rag.md.",
+                        "evidence_ids": ["src-1"],
+                    }
+                ]
+            }
+            return schema_model.model_validate(ver_payload), LLMResponse(
+                "{}", request.model, 30, 20, 10, "stop"
+            )
         raise AssertionError(f"Unexpected schema_name: {schema_name}")
 
 

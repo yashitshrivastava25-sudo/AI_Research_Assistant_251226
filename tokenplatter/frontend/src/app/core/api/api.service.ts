@@ -10,14 +10,18 @@ import {
   CitationItem,
   ConversationResponse,
   DashboardResponse,
+  DeleteDataResponse,
   DocumentDetailResponse,
   DocumentResponse,
   HealthResponse,
   MessageResponse,
+  ReportDetailResponse,
+  ReportResponse,
   ResearchPlan,
   ResearchTaskDetailResponse,
   ResearchTaskResponse,
   SearchResponse,
+  SettingsResponse,
   UsageResponse,
 } from './api.types';
 
@@ -167,6 +171,36 @@ export class ApiService {
 
   getAgentsActivity(): Observable<AgentActivityResponse> {
     return this.http.get<AgentActivityResponse>(`${this.baseUrl}/api/agents/activity`);
+  }
+
+  listReports(): Observable<ReportResponse[]> {
+    return this.http.get<ReportResponse[]>(`${this.baseUrl}/api/reports`);
+  }
+
+  getReportDetail(id: string): Observable<ReportDetailResponse> {
+    return this.http.get<ReportDetailResponse>(`${this.baseUrl}/api/reports/${id}`);
+  }
+
+  deleteReport(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/api/reports/${id}`);
+  }
+
+  exportReport(id: string, format: 'pdf' | 'markdown'): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/api/reports/${id}/export?format=${format}`, {
+      responseType: 'blob',
+    });
+  }
+
+  getSettings(): Observable<SettingsResponse> {
+    return this.http.get<SettingsResponse>(`${this.baseUrl}/api/settings`);
+  }
+
+  updateSettings(payload: SettingsResponse): Observable<SettingsResponse> {
+    return this.http.put<SettingsResponse>(`${this.baseUrl}/api/settings`, payload);
+  }
+
+  deleteAllData(): Observable<DeleteDataResponse> {
+    return this.http.delete<DeleteDataResponse>(`${this.baseUrl}/api/data`);
   }
 
   async streamMessage(

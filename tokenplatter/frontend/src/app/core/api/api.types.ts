@@ -194,3 +194,32 @@ export interface AgentActivityResponse {
   agents: AgentActivityItem[];
   pipeline_edges: [string, string][];
 }
+
+export interface ReportResponse {
+  id: string;
+  task_id: string;
+  title: string;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReportDetailResponse extends ReportResponse {
+  content_markdown: string;
+}
+
+export interface SettingsResponse {
+  theme: 'dark' | 'light';
+  reasoning_effort: 'low' | 'medium' | 'high';
+  temperature: number;
+  chunk_size: number;
+  chunk_overlap: number;
+  top_k: number;
+  min_score: number;
+  route_models: Record<string, string>;
+}
+
+export interface DeleteDataResponse {
+  deleted: boolean;
+  message: string;
+}

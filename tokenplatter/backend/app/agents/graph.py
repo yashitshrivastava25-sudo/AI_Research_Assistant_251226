@@ -1,10 +1,11 @@
 import json
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents.events import append_event, finish_agent_execution, start_agent_execution
@@ -12,7 +13,7 @@ from app.agents.state import EvidenceNote, ResearchState
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.llm.base import ChatMessageInput, LLMProvider, LLMRequest
-from app.models.entities import ResearchTask, Source
+from app.models.entities import Report, ResearchTask, Source
 from app.rag.embeddings import EmbeddingProvider
 from app.rag.vector_store import VectorStore
 from app.schemas.research import ResearchPlan
@@ -89,6 +90,43 @@ ANALYSIS_JSON_SCHEMA: dict[str, Any] = {
         "pros": {"type": "array", "items": {"type": "string"}},
         "cons": {"type": "array", "items": {"type": "string"}},
         "gaps": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+
+class VerificationResultItem(BaseModel):
+    claim: str
+    status: Literal["supported", "partly_supported", "unsupported", "conflicting"]
+    reason: str
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class VerificationOutput(BaseModel):
+    results: list[VerificationResultItem] = Field(default_factory=list)
+
+
+VERIFICATION_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["results"],
+    "properties": {
+        "results": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["claim", "status", "reason", "evidence_ids"],
+                "properties": {
+                    "claim": {"type": "string"},
+                    "status": {
+                        "type": "string",
+                        "enum": ["supported", "partly_supported", "unsupported", "conflicting"],
+                    },
+                    "reason": {"type": "string"},
+                    "evidence_ids": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        }
     },
 }
 
@@ -562,17 +600,6 @@ def build_research_graph(
                 "node_finished",
                 {"node": "analysis", "status": final_status, "claims": len(analysis_out.claims)},
             )
-            append_event(
-                db,
-                user_id,
-                task_id,
-                "done",
-                {
-                    "status": final_status,
-                    "tokens_used": budget["tokens_used"],
-                    "findings": json.loads(json.dumps(findings_dict)),
-                },
-            )
             return {
                 "findings": findings_dict,
                 "budget": budget,
@@ -583,6 +610,305 @@ def build_research_graph(
             finish_agent_execution(db, exec_row, "failed", err_msg)
             append_event(db, user_id, task_id, "error", {"node": "analysis", "message": err_msg})
             return {"status": "failed", "errors": [f"analysis:{err_msg}"]}
+
+    async def verification_node(state: ResearchState) -> dict[str, Any]:
+        task_id = state["task_id"]
+        user_id = state["user_id"]
+        if state.get("status") in ("failed", "paused", "cancelled", "waiting_approval"):
+            return {}
+        stopped = _check_control_stop(db, task_id, user_id)
+        if stopped:
+            return {"status": stopped}
+
+        findings = dict(state.get("findings") or {})
+        claims = list(findings.get("claims") or [])
+        all_evidence = list(state.get("document_evidence") or []) + list(
+            state.get("web_evidence") or []
+        )
+
+        exec_row = start_agent_execution(db, user_id, task_id, "verification", settings.groq_model)
+        append_event(
+            db,
+            user_id,
+            task_id,
+            "node_started",
+            {"node": "verification", "model": settings.groq_model},
+        )
+
+        evidence_lines = [
+            f"- [{ev['source_id']}] {ev['title']}: {ev['summary']}" for ev in all_evidence[:12]
+        ]
+        prev_budget = state.get("budget")
+        tokens_used = prev_budget["tokens_used"] if prev_budget else 0
+        calls_used = prev_budget["model_calls_used"] if prev_budget else 0
+
+        verified_items: list[dict[str, Any]] = []
+        try:
+            for start_idx in range(0, max(1, len(claims)), 8):
+                batch = claims[start_idx : start_idx + 8]
+                if not batch:
+                    break
+                req = LLMRequest(
+                    user_id=user_id,
+                    task_id=task_id,
+                    model=settings.groq_model,
+                    max_completion_tokens=900,
+                    temperature=0.1,
+                    reasoning_effort="medium",
+                    priority="background",
+                    messages=[
+                        ChatMessageInput(
+                            role="system",
+                            content=(
+                                "You are the TokenPlatter.ai Verification agent. Check each claim "
+                                "against ONLY the provided evidence. Mark each supported, "
+                                "partly_supported, unsupported, or conflicting with a brief reason."
+                            ),
+                        ),
+                        ChatMessageInput(
+                            role="user",
+                            content=(
+                                "Claims:\n"
+                                + json.dumps(batch)
+                                + "\n\nEvidence:\n"
+                                + "\n".join(evidence_lines)
+                            ),
+                        ),
+                    ],
+                )
+                ver_out, resp = await llm.generate_structured(
+                    req,
+                    schema_model=VerificationOutput,
+                    schema_name="research_verification",
+                    json_schema=VERIFICATION_JSON_SCHEMA,
+                )
+                tokens_used += resp.input_tokens + resp.output_tokens
+                calls_used += 1
+                verified_items.extend(r.model_dump() for r in ver_out.results)
+
+            kept_claims = [
+                {
+                    "claim": item["claim"],
+                    "evidence_ids": item["evidence_ids"],
+                    "verification_status": item["status"],
+                    "reason": item["reason"],
+                }
+                for item in verified_items
+                if item.get("status") != "unsupported"
+            ]
+            removed_count = sum(1 for i in verified_items if i.get("status") == "unsupported")
+            findings["claims"] = kept_claims
+            verification_summary = {
+                "note": "Model-based verification (not proof)",
+                "checked": len(verified_items),
+                "kept": len(kept_claims),
+                "removed_unsupported": removed_count,
+                "results": verified_items,
+            }
+            budget: dict[str, int] = {
+                "max_tokens": prev_budget["max_tokens"] if prev_budget else settings.max_run_tokens,
+                "tokens_used": tokens_used,
+                "max_model_calls": (
+                    prev_budget["max_model_calls"] if prev_budget else settings.max_run_model_calls
+                ),
+                "model_calls_used": calls_used,
+            }
+            finish_agent_execution(db, exec_row, "completed")
+            append_event(
+                db,
+                user_id,
+                task_id,
+                "node_finished",
+                {"node": "verification", "kept": len(kept_claims), "removed": removed_count},
+            )
+            return {
+                "findings": findings,
+                "verification": verification_summary,
+                "budget": budget,
+            }
+        except Exception as exc:
+            err_msg = exc.message if isinstance(exc, AppError) else str(exc)
+            finish_agent_execution(db, exec_row, "failed", err_msg)
+            append_event(
+                db, user_id, task_id, "error", {"node": "verification", "message": err_msg}
+            )
+            return {"status": "failed", "errors": [f"verification:{err_msg}"]}
+
+    async def report_node(state: ResearchState) -> dict[str, Any]:
+        task_id = state["task_id"]
+        user_id = state["user_id"]
+        if state.get("status") in ("failed", "paused", "cancelled", "waiting_approval"):
+            return {}
+        stopped = _check_control_stop(db, task_id, user_id)
+        if stopped:
+            return {"status": stopped}
+
+        exec_row = start_agent_execution(db, user_id, task_id, "report", settings.groq_model)
+        append_event(
+            db, user_id, task_id, "node_started", {"node": "report", "model": settings.groq_model}
+        )
+
+        findings = state.get("findings") or {}
+        verification = state.get("verification") or {}
+        all_evidence = list(state.get("document_evidence") or []) + list(
+            state.get("web_evidence") or []
+        )
+        prev_budget = state.get("budget")
+        tokens_used = prev_budget["tokens_used"] if prev_budget else 0
+        calls_used = prev_budget["model_calls_used"] if prev_budget else 0
+
+        sections_spec = [
+            ("Executive Summary", "Write a concise Executive Summary of the verified findings."),
+            (
+                "Key Findings & Detailed Analysis",
+                "Detail the verified claims, comparisons, pros, and cons.",
+            ),
+            (
+                "Recommendations & Limitations",
+                "Provide actionable recommendations and note evidence gaps.",
+            ),
+        ]
+
+        generated_sections: list[str] = []
+        try:
+            for sec_title, sec_instruction in sections_spec:
+                req = LLMRequest(
+                    user_id=user_id,
+                    task_id=task_id,
+                    model=settings.groq_model,
+                    max_completion_tokens=700,
+                    temperature=0.2,
+                    reasoning_effort="medium",
+                    priority="background",
+                    messages=[
+                        ChatMessageInput(
+                            role="system",
+                            content=(
+                                f"You are the TokenPlatter.ai Report Writer. {sec_instruction} "
+                                "Use ONLY the verified findings and source IDs provided. "
+                                "Return Markdown body text without repeating the top-level title."
+                            ),
+                        ),
+                        ChatMessageInput(
+                            role="user",
+                            content=(
+                                f"Objective: {state['objective']}\n\n"
+                                f"Verified Findings:\n{json.dumps(findings)}\n\n"
+                                "Verification Note: "
+                                f"{verification.get('note', 'Model-based check')}"
+                            ),
+                        ),
+                    ],
+                )
+                resp = await llm.generate_text(req)
+                tokens_used += resp.input_tokens + resp.output_tokens
+                calls_used += 1
+                generated_sections.append(f"## {sec_title}\n\n{resp.content.strip()}")
+
+            models_used = sorted({settings.groq_fast_model, settings.groq_model})
+            methodology_md = (
+                "## Research Objectives\n\n"
+                f"{state['objective']}\n\n"
+                "## Methodology\n\n"
+                "- Pipeline: Planner -> Orchestrator -> Evidence Retrieval -> Analysis -> "
+                "Verification -> Report\n"
+                f"- Models used: {', '.join(models_used)}\n"
+                "- Verification: "
+                f"{verification.get('note', 'Model-based verification (not proof)')} "
+                f"(checked {verification.get('checked', 0)}, kept {verification.get('kept', 0)}, "
+                f"removed {verification.get('removed_unsupported', 0)})\n"
+            )
+
+            comparisons = findings.get("comparisons") or []
+            table_rows = (
+                "\n".join(f"| Comparison | {c} |" for c in comparisons)
+                or "| Summary | See key findings |"
+            )
+            table_md = (
+                "## Comparison Table\n\n"
+                "| Aspect | Finding |\n"
+                "| --- | --- |\n"
+                f"{table_rows}\n"
+            )
+
+            ref_lines = [
+                f"- [{ev['source_id']}] **{ev['title']}** ({ev['kind']}) — {ev['ref']}"
+                for ev in all_evidence
+            ]
+            refs_md = "## References\n\n" + (
+                "\n".join(ref_lines) if ref_lines else "No external sources."
+            )
+
+            title = f"Research Report: {state['objective'][:120]}"
+            full_md = "\n\n".join(
+                [
+                    f"# {title}",
+                    generated_sections[0],
+                    methodology_md,
+                    generated_sections[1],
+                    table_md,
+                    generated_sections[2],
+                    refs_md,
+                ]
+            )
+
+            max_ver = db.scalar(
+                select(func.max(Report.version)).where(
+                    Report.task_id == task_id,
+                    Report.user_id == user_id,
+                )
+            )
+            next_version = int(max_ver or 0) + 1
+            report_row = Report(
+                user_id=user_id,
+                task_id=task_id,
+                title=title,
+                content_markdown=full_md,
+                version=next_version,
+            )
+            db.add(report_row)
+            db.commit()
+            db.refresh(report_row)
+
+            budget: dict[str, int] = {
+                "max_tokens": prev_budget["max_tokens"] if prev_budget else settings.max_run_tokens,
+                "tokens_used": tokens_used,
+                "max_model_calls": (
+                    prev_budget["max_model_calls"] if prev_budget else settings.max_run_model_calls
+                ),
+                "model_calls_used": calls_used,
+            }
+            final_status = "completed_with_gaps" if state.get("errors") else "completed"
+            finish_agent_execution(db, exec_row, "completed")
+            append_event(
+                db,
+                user_id,
+                task_id,
+                "node_finished",
+                {"node": "report", "report_id": report_row.id, "version": next_version},
+            )
+            append_event(
+                db,
+                user_id,
+                task_id,
+                "done",
+                {
+                    "status": final_status,
+                    "tokens_used": tokens_used,
+                    "report_id": report_row.id,
+                    "findings": json.loads(json.dumps(findings)),
+                },
+            )
+            return {
+                "report_id": report_row.id,
+                "budget": budget,
+                "status": final_status,
+            }
+        except Exception as exc:
+            err_msg = exc.message if isinstance(exc, AppError) else str(exc)
+            finish_agent_execution(db, exec_row, "failed", err_msg)
+            append_event(db, user_id, task_id, "error", {"node": "report", "message": err_msg})
+            return {"status": "failed", "errors": [f"report:{err_msg}"]}
 
     def route_after_orchestrator(state: ResearchState) -> list[str]:
         if state.get("status") in ("paused", "cancelled", "waiting_approval"):
@@ -602,6 +928,8 @@ def build_research_graph(
     builder.add_node("knowledge", knowledge_node)
     builder.add_node("research", research_node)
     builder.add_node("analysis", analysis_node)
+    builder.add_node("verify_claims", verification_node)
+    builder.add_node("write_report", report_node)
 
     builder.add_edge(START, "orchestrator")
     builder.add_conditional_edges(
@@ -611,6 +939,8 @@ def build_research_graph(
     )
     builder.add_edge("knowledge", "analysis")
     builder.add_edge("research", "analysis")
-    builder.add_edge("analysis", END)
+    builder.add_edge("analysis", "verify_claims")
+    builder.add_edge("verify_claims", "write_report")
+    builder.add_edge("write_report", END)
 
     return builder.compile(checkpointer=checkpointer or MemorySaver())
