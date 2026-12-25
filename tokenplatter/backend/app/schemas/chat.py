@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -30,6 +30,7 @@ class MessageResponse(BaseModel):
     conversation_id: str
     role: str
     content: str
+    citations: list[dict[str, Any]] | None = None
     created_at: datetime
 
 

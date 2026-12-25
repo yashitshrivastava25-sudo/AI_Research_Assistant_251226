@@ -120,6 +120,29 @@ import { ConversationResponse, MessageResponse } from '../../core/api/api.types'
                   </button>
                 </div>
                 <div class="whitespace-pre-wrap leading-relaxed">{{ msg.content }}</div>
+                @if (msg.citations && msg.citations.length > 0) {
+                  <div class="mt-3 border-t border-[var(--tp-border)] pt-2 space-y-1.5">
+                    <p class="text-[11px] font-semibold uppercase text-[var(--tp-text-muted)]">
+                      Citations
+                    </p>
+                    @for (cite of msg.citations; track cite.chunk_id) {
+                      <div class="rounded-lg bg-[var(--tp-bg)] px-2.5 py-1.5 text-xs">
+                        <div class="flex items-center justify-between font-medium">
+                          <span>
+                            [{{ cite.index }}] {{ cite.document_name }}
+                            @if (cite.page) {
+                              <span>(p. {{ cite.page }})</span>
+                            }
+                          </span>
+                          <span class="text-[var(--tp-accent)]">{{ cite.score }}</span>
+                        </div>
+                        <p class="mt-0.5 text-[var(--tp-text-muted)] line-clamp-2">
+                          {{ cite.excerpt }}
+                        </p>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
             }
 
@@ -296,7 +319,7 @@ export class ChatComponent implements OnInit {
         } else if (ev.type === 'error') {
           this.error.set(ev.message ?? 'Streaming error.');
         } else if (ev.type === 'done') {
-          const finalText = this.streamingText();
+          const finalText = ev.cleaned_content ?? this.streamingText();
           if (finalText) {
             this.messages.update((prev) => [
               ...prev,
@@ -305,6 +328,7 @@ export class ChatComponent implements OnInit {
                 conversation_id: convId,
                 role: 'assistant',
                 content: finalText,
+                citations: ev.citations ?? null,
                 created_at: new Date().toISOString(),
               },
             ]);

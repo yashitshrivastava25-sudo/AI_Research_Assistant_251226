@@ -35,12 +35,65 @@ export interface ConversationResponse {
   updated_at: string;
 }
 
+export interface CitationItem {
+  index: number;
+  chunk_id: string;
+  document_id: string;
+  document_name: string;
+  page: number | null;
+  excerpt: string;
+  score: number;
+}
+
 export interface MessageResponse {
   id: string;
   conversation_id: string;
   role: string;
   content: string;
+  citations?: CitationItem[] | null;
   created_at: string;
+}
+
+export interface DocumentResponse {
+  id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  status: string;
+  content_hash: string;
+  page_count: number | null;
+  index_version: number;
+  chunk_count: number;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChunkPreview {
+  id: string;
+  ordinal: number;
+  page: number | null;
+  text: string;
+}
+
+export interface DocumentDetailResponse extends DocumentResponse {
+  chunks: ChunkPreview[];
+}
+
+export interface SearchHit {
+  index: number;
+  chunk_id: string;
+  document_id: string;
+  document_name: string;
+  page: number | null;
+  excerpt: string;
+  score: number;
+}
+
+export interface SearchResponse {
+  query: string;
+  rewritten_query: string;
+  hits: SearchHit[];
 }
 
 export interface ModelUsageSummary {

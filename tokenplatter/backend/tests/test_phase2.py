@@ -152,14 +152,14 @@ def test_streaming_chat_and_usage(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     headers = _auth_as(monkeypatch, "u1", "user@example.com")
-    conv_id = client.post(
+    stream_conv_id = client.post(
         "/api/conversations",
-        json={"title": "Stream Test", "mode": "knowledge"},
+        json={"title": "Stream Test", "mode": "research"},
         headers=headers,
     ).json()["id"]
 
     stream_resp = client.post(
-        f"/api/conversations/{conv_id}/messages",
+        f"/api/conversations/{stream_conv_id}/messages",
         json={"content": "Hi there"},
         headers=headers,
     )
@@ -168,7 +168,7 @@ def test_streaming_chat_and_usage(
     assert "Hello " in stream_resp.text
     assert "event: done" in stream_resp.text
 
-    msgs_resp = client.get(f"/api/conversations/{conv_id}/messages", headers=headers)
+    msgs_resp = client.get(f"/api/conversations/{stream_conv_id}/messages", headers=headers)
     assert msgs_resp.status_code == 200
     msgs = msgs_resp.json()
     assert len(msgs) == 2

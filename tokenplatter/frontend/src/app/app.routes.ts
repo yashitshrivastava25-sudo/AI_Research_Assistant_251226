@@ -12,6 +12,13 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
   {
+    path: 'knowledge',
+    loadComponent: () =>
+      import('./features/knowledge-base/knowledge-base.component').then(
+        (m) => m.KnowledgeBaseComponent,
+      ),
+  },
+  {
     path: 'chat',
     loadComponent: () =>
       import('./features/chat/chat.component').then((m) => m.ChatComponent),

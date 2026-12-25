@@ -6,10 +6,14 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import {
   CapabilitiesResponse,
+  CitationItem,
   ConversationResponse,
   DashboardResponse,
+  DocumentDetailResponse,
+  DocumentResponse,
   HealthResponse,
   MessageResponse,
+  SearchResponse,
   UsageResponse,
 } from './api.types';
 
@@ -20,6 +24,8 @@ export interface StreamEvent {
   message?: string;
   reset_at?: string;
   code?: string;
+  citations?: CitationItem[];
+  cleaned_content?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +48,35 @@ export class ApiService {
 
   getCapabilities(): Observable<CapabilitiesResponse> {
     return this.http.get<CapabilitiesResponse>(`${this.baseUrl}/api/capabilities`);
+  }
+
+  listDocuments(): Observable<DocumentResponse[]> {
+    return this.http.get<DocumentResponse[]>(`${this.baseUrl}/api/documents`);
+  }
+
+  uploadDocument(file: File): Observable<DocumentResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<DocumentResponse>(`${this.baseUrl}/api/documents`, form);
+  }
+
+  getDocumentDetail(id: string): Observable<DocumentDetailResponse> {
+    return this.http.get<DocumentDetailResponse>(`${this.baseUrl}/api/documents/${id}`);
+  }
+
+  reindexDocument(id: string): Observable<DocumentResponse> {
+    return this.http.post<DocumentResponse>(`${this.baseUrl}/api/documents/${id}/reindex`, {});
+  }
+
+  deleteDocument(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/api/documents/${id}`);
+  }
+
+  searchDocuments(query: string, topK = 4): Observable<SearchResponse> {
+    return this.http.post<SearchResponse>(`${this.baseUrl}/api/search`, {
+      query,
+      top_k: topK,
+    });
   }
 
   listConversations(): Observable<ConversationResponse[]> {

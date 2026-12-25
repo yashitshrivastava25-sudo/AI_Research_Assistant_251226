@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     google_application_credentials: str = ""
     allowed_emails: str = ""
     max_upload_mb: int = 10
+    upload_dir: str = "uploads"
 
     @property
     def cors_origin_list(self) -> list[str]:

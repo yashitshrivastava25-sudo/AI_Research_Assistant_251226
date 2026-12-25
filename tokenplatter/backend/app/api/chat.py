@@ -7,6 +7,8 @@ from app.core.database import get_db
 from app.core.security import AuthenticatedUser, get_current_user
 from app.llm.base import LLMProvider
 from app.llm.factory import get_llm_provider
+from app.rag.embeddings import EmbeddingProvider
+from app.rag.vector_store import VectorStore
 from app.schemas.chat import (
     ConversationCreate,
     ConversationResponse,
@@ -14,7 +16,7 @@ from app.schemas.chat import (
     MessageCreate,
     MessageResponse,
 )
-from app.services import chat_service
+from app.services import chat_service, rag_service
 
 router = APIRouter(tags=["chat"])
 
@@ -84,6 +86,8 @@ async def post_message(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
     llm: LLMProvider = Depends(get_llm_provider),
+    embedder: EmbeddingProvider = Depends(rag_service.get_embedding_provider),
+    vector_store: VectorStore = Depends(rag_service.get_vector_store),
 ) -> StreamingResponse:
     generator = chat_service.stream_chat_reply(
         db=db,
@@ -92,5 +96,7 @@ async def post_message(
         user_id=current_user.uid,
         conversation_id=conversation_id,
         user_content=body.content,
+        embedder=embedder,
+        vector_store=vector_store,
     )
     return StreamingResponse(generator, media_type="text/event-stream")
