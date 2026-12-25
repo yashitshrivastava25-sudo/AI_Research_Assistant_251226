@@ -5,10 +5,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.agents import router as agents_router
 from app.api.chat import router as chat_router
 from app.api.dashboard import router as dashboard_router
 from app.api.documents import router as documents_router
 from app.api.health import router as health_router
+from app.api.research import router as research_router
 from app.api.usage import router as usage_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -54,6 +56,8 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(chat_router)
     app.include_router(documents_router)
+    app.include_router(research_router)
+    app.include_router(agents_router)
     app.include_router(usage_router)
     return app
 

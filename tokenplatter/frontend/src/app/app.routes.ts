@@ -12,11 +12,21 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
   {
+    path: 'research',
+    loadComponent: () =>
+      import('./features/research/research.component').then((m) => m.ResearchComponent),
+  },
+  {
     path: 'knowledge',
     loadComponent: () =>
       import('./features/knowledge-base/knowledge-base.component').then(
         (m) => m.KnowledgeBaseComponent,
       ),
+  },
+  {
+    path: 'agents',
+    loadComponent: () =>
+      import('./features/agents/agents.component').then((m) => m.AgentsComponent),
   },
   {
     path: 'chat',

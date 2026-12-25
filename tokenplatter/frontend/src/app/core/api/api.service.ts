@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import {
+  AgentActivityResponse,
   CapabilitiesResponse,
   CitationItem,
   ConversationResponse,
@@ -13,6 +14,9 @@ import {
   DocumentResponse,
   HealthResponse,
   MessageResponse,
+  ResearchPlan,
+  ResearchTaskDetailResponse,
+  ResearchTaskResponse,
   SearchResponse,
   UsageResponse,
 } from './api.types';
@@ -107,6 +111,62 @@ export class ApiService {
     return this.http.get<MessageResponse[]>(
       `${this.baseUrl}/api/conversations/${conversationId}/messages`,
     );
+  }
+
+  listResearchTasks(): Observable<ResearchTaskResponse[]> {
+    return this.http.get<ResearchTaskResponse[]>(`${this.baseUrl}/api/research`);
+  }
+
+  createResearchTask(
+    objective: string,
+    useDocuments: boolean,
+    useWeb: boolean,
+  ): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research`, {
+      objective,
+      use_documents: useDocuments,
+      use_web: useWeb,
+    });
+  }
+
+  getResearchDetail(id: string): Observable<ResearchTaskDetailResponse> {
+    return this.http.get<ResearchTaskDetailResponse>(`${this.baseUrl}/api/research/${id}`);
+  }
+
+  generateResearchPlan(id: string): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/plan`, {});
+  }
+
+  updateResearchPlan(id: string, plan: ResearchPlan): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/plan`, {
+      plan,
+    });
+  }
+
+  runResearchTask(id: string): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/run`, {});
+  }
+
+  pauseResearchTask(id: string): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/pause`, {});
+  }
+
+  cancelResearchTask(id: string): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/cancel`, {});
+  }
+
+  retryResearchTask(id: string): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/retry`, {});
+  }
+
+  approveResearchTask(id: string, approved: boolean): Observable<ResearchTaskResponse> {
+    return this.http.post<ResearchTaskResponse>(`${this.baseUrl}/api/research/${id}/approve`, {
+      approved,
+    });
+  }
+
+  getAgentsActivity(): Observable<AgentActivityResponse> {
+    return this.http.get<AgentActivityResponse>(`${this.baseUrl}/api/agents/activity`);
   }
 
   async streamMessage(

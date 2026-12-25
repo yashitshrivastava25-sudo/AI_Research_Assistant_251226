@@ -1,6 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { BookOpen, LayoutDashboard, LogIn, LogOut, Menu, MessageSquare, Moon, Sparkles, Sun, X } from 'lucide-angular';
+import {
+  BookOpen,
+  Bot,
+  Compass,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from './core/auth/auth.service';
@@ -20,7 +33,9 @@ export class App {
 
   protected readonly SparklesIcon = Sparkles;
   protected readonly LayoutDashboardIcon = LayoutDashboard;
+  protected readonly CompassIcon = Compass;
   protected readonly BookOpenIcon = BookOpen;
+  protected readonly BotIcon = Bot;
   protected readonly MessageSquareIcon = MessageSquare;
   protected readonly SunIcon = Sun;
   protected readonly MoonIcon = Moon;

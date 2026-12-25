@@ -122,3 +122,75 @@ export interface ApiErrorPayload {
   retryable: boolean;
   requestId: string;
 }
+
+export type SubtaskAgent = 'research' | 'knowledge' | 'analysis';
+
+export interface PlanSubtask {
+  id: string;
+  title: string;
+  agent: SubtaskAgent;
+  depends_on: string[];
+  queries: string[];
+}
+
+export interface ResearchPlan {
+  goal: string;
+  subtasks: PlanSubtask[];
+  needs_web: boolean;
+  needs_documents: boolean;
+  clarifying_question: string | null;
+}
+
+export interface SourceResponse {
+  id: string;
+  kind: string;
+  chunk_id: string | null;
+  url: string | null;
+  title: string;
+  excerpt: string;
+  score: number | null;
+  retrieved_at: string;
+}
+
+export interface ResearchEventResponse {
+  sequence: number;
+  event_type: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ResearchTaskResponse {
+  id: string;
+  objective: string;
+  plan: (ResearchPlan & { _findings?: Record<string, unknown> }) | null;
+  status: string;
+  tokens_used: number;
+  estimated_tokens: number;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ResearchTaskDetailResponse extends ResearchTaskResponse {
+  sources: SourceResponse[];
+  events: ResearchEventResponse[];
+}
+
+export interface AgentActivityItem {
+  agent_name: string;
+  role: string;
+  model: string | null;
+  status: string;
+  current_task_id: string | null;
+  current_task_objective: string | null;
+  last_tool: string | null;
+  last_error: string | null;
+  started_at: string | null;
+  updated_at: string | null;
+  recent_logs: string[];
+}
+
+export interface AgentActivityResponse {
+  agents: AgentActivityItem[];
+  pipeline_edges: [string, string][];
+}
