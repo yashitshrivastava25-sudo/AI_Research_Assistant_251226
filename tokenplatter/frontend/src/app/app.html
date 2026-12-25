@@ -1,0 +1,126 @@
+<div class="flex min-h-screen bg-[var(--tp-bg)] text-[var(--tp-text)]">
+  <!-- Mobile backdrop -->
+  @if (sidebarOpen()) {
+    <div
+      class="fixed inset-0 z-30 bg-black/50 lg:hidden"
+      (click)="closeSidebar()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[var(--tp-border)] bg-[var(--tp-surface)] transition-transform lg:static lg:translate-x-0"
+    [class.-translate-x-full]="!sidebarOpen()"
+    [class.translate-x-0]="sidebarOpen()"
+  >
+    <div class="flex h-16 items-center justify-between border-b border-[var(--tp-border)] px-5">
+      <a routerLink="/dashboard" class="flex items-center gap-2.5 font-semibold tracking-tight">
+        <span
+          class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white"
+        >
+          <lucide-icon [img]="SparklesIcon" class="h-4 w-4" />
+        </span>
+        <span>TokenPlatter.ai</span>
+      </a>
+      <button
+        type="button"
+        (click)="closeSidebar()"
+        aria-label="Close navigation"
+        class="rounded-md p-1 text-[var(--tp-text-muted)] hover:bg-[var(--tp-surface-elevated)] lg:hidden"
+      >
+        <lucide-icon [img]="XIcon" class="h-5 w-5" />
+      </button>
+    </div>
+
+    <nav class="flex-1 space-y-1 p-3" aria-label="Main navigation">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
+        (click)="closeSidebar()"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        <lucide-icon [img]="LayoutDashboardIcon" class="h-4 w-4" />
+        <span>Dashboard</span>
+      </a>
+      <a
+        routerLink="/chat"
+        routerLinkActive="bg-[var(--tp-surface-elevated)] text-[var(--tp-accent)]"
+        (click)="closeSidebar()"
+        class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        <lucide-icon [img]="MessageSquareIcon" class="h-4 w-4" />
+        <span>Chat History</span>
+      </a>
+    </nav>
+
+    <div class="border-t border-[var(--tp-border)] p-3 space-y-2">
+      @if (auth.user(); as user) {
+        <div class="rounded-lg bg-[var(--tp-surface-elevated)] px-3 py-2 text-xs">
+          <p class="truncate font-medium">{{ user.displayName || user.email }}</p>
+          <p class="truncate text-[var(--tp-text-muted)]">{{ user.email }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="auth.signOutUser()"
+          class="flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--tp-border)] px-3 py-2 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+        >
+          <lucide-icon [img]="LogOutIcon" class="h-4 w-4" />
+          <span>Sign out</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          (click)="auth.signInWithGoogle()"
+          class="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--tp-accent)] px-3 py-2 text-sm font-medium text-white transition hover:opacity-90"
+        >
+          <lucide-icon [img]="LogInIcon" class="h-4 w-4" />
+          <span>Sign in with Google</span>
+        </button>
+        @if (auth.authError(); as err) {
+          <p class="text-xs text-amber-400" role="alert">{{ err }}</p>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex flex-1 flex-col min-w-0">
+    <header
+      class="flex h-16 items-center justify-between border-b border-[var(--tp-border)] bg-[var(--tp-surface)]/80 px-4 backdrop-blur lg:px-6"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          aria-label="Open navigation"
+          class="rounded-md p-2 text-[var(--tp-text-muted)] hover:bg-[var(--tp-surface-elevated)] lg:hidden"
+        >
+          <lucide-icon [img]="MenuIcon" class="h-5 w-5" />
+        </button>
+        <span class="text-sm font-medium text-[var(--tp-text-muted)]">
+          Autonomous Research & Knowledge Assistant
+        </span>
+      </div>
+
+      <button
+        type="button"
+        (click)="themeService.toggle()"
+        [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+        class="inline-flex items-center gap-2 rounded-lg border border-[var(--tp-border)] bg-[var(--tp-surface)] px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--tp-surface-elevated)]"
+      >
+        @if (themeService.theme() === 'dark') {
+          <lucide-icon [img]="SunIcon" class="h-4 w-4 text-amber-400" />
+          <span>Light</span>
+        } @else {
+          <lucide-icon [img]="MoonIcon" class="h-4 w-4 text-indigo-500" />
+          <span>Dark</span>
+        }
+      </button>
+    </header>
+
+    <main class="flex-1 p-4 lg:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>
